@@ -13,50 +13,53 @@ permissions:
 
 jobs:
   build:
-    name: Build debug APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Set up Gradle 8.7
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Find Gradle project folder
-        shell: bash
+      - name: Extract Porton ZIP
         run: |
-          PROJECT_FILE="$(find . -type d \( -name .git -o -name .gradle -o -name build \) -prune -o -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
+          mkdir -p porton_src
 
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: Gradle project not found!"
-            ls -la
+          unzip -oq Porton_Project.zip -d porton_src
+
+          if [ ! -f porton_src/settings.gradle ]; then
+            echo "settings.gradle tidak ditemukan!"
+            find porton_src -maxdepth 3 -type f
             exit 1
           fi
 
-          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Porton project berhasil diekstrak!"
 
       - name: Build APK
-        run: gradle --no-daemon -p "$PROJECT_DIR" assembleDebug
+        run: |
+          gradle --no-daemon \
+            -p porton_src \
+            assembleDebug
 
-      - name: Collect APK
+      - name: Prepare APK
         run: |
           mkdir -p artifacts
-          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" artifacts/Porton-Game-Maker.apk
+          cp porton_src/app/build/outputs/apk/debug/app-debug.apk \
+          artifacts/Porton-Game-Maker.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
