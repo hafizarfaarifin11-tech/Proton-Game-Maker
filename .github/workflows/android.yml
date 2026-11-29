@@ -27,10 +27,9 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -40,37 +39,26 @@ jobs:
       - name: Find Gradle project folder
         shell: bash
         run: |
-          PROJECT_FILE="$(find . \
-            -type d \( -name .git -o -name .gradle -o -name build \) -prune -o \
-            -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
+          PROJECT_FILE="$(find . -type d \( -name .git -o -name .gradle -o -name build \) -prune -o -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: Gradle settings tidak ditemukan."
+            echo "ERROR: Gradle project not found!"
             ls -la
             exit 1
           fi
 
           PROJECT_DIR="$(dirname "$PROJECT_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Gradle project: $PROJECT_DIR"
 
       - name: Build APK
         run: gradle --no-daemon -p "$PROJECT_DIR" assembleDebug
 
       - name: Collect APK
-        shell: bash
         run: |
-          APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-          if [ ! -f "$APK_PATH" ]; then
-            echo "APK tidak ditemukan!"
-            find "$PROJECT_DIR" -name '*.apk'
-            exit 1
-          fi
-
           mkdir -p artifacts
-          cp "$APK_PATH" artifacts/Porton-Game-Maker.apk
+          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" artifacts/Porton-Game-Maker.apk
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Porton-Game-Maker-debug-apk
